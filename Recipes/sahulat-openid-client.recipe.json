@@ -1,0 +1,35 @@
+{
+  "name": "Sahulat OpenID Client",
+  "displayName": "Sahulat OpenID client",
+  "description": "Creates or updates the sahulat-mvc-headless confidential client from the OpenIdClientSecret recipe parameter (Sahulat:OpenIdClientSecret). Run this from Configuration > Recipes after the secret is configured. This file does not contain a secret.",
+  "author": "Coditium Solutions",
+  "website": "https://sahulatghartak.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [ "default" ],
+  "tags": [ "sahulat", "openid" ],
+  "steps": [
+    {
+      "name": "Roles",
+      "Roles": [
+        {
+          "Name": "HeadlessClient",
+          "Description": "Machine role for the Sahulat MVC site. Grants read access to published content over GraphQL.",
+          "Permissions": [
+            "ExecuteGraphQL",
+            "ViewContent",
+            "ViewOwnContent"
+          ],
+          "PermissionBehavior": "Replace"
+        }
+      ]
+    },
+    {
+      "name": "SahulatOpenIdClient",
+      "ClientId": "sahulat-mvc-headless",
+      "DisplayName": "Sahulat MVC headless client",
+      "Role": "HeadlessClient",
+      "ClientSecret": "[js: parameters('OpenIdClientSecret')]"
+    }
+  ]
+}

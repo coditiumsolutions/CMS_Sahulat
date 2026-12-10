@@ -10,6 +10,9 @@ out/
 ## Orchard / runtime data (contains DB connection strings, keys, media)
 App_Data/
 
+## Translations extracted from modules at runtime
+Localization/**/*.po
+
 ## Logs and local dumps
 *.log
 website-run.log
@@ -25,6 +28,9 @@ credentials.json
 !.env.example
 **/appsettings.*.local.json
 **/appsettings.Development.json
+**/appsettings.Production.json
+deploy/*.env
+!deploy/*.env.example
 
 ## OS / editor
 Thumbs.db
