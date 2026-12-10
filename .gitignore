@@ -1,0 +1,36 @@
+## Build
+bin/
+obj/
+out/
+*.user
+*.suo
+.vs/
+.idea/
+
+## Orchard / runtime data (contains DB connection strings, keys, media)
+App_Data/
+
+## Logs and local dumps
+*.log
+website-run.log
+privacy-doc.json
+privacy-latest.json
+*.secrets.*
+secrets.json
+credentials.json
+
+## Secrets / local config
+.env
+.env.*
+!.env.example
+**/appsettings.*.local.json
+**/appsettings.Development.json
+
+## OS / editor
+Thumbs.db
+Desktop.ini
+*.swp
+*~
+
+## Cache
+wwwroot/**/is-cache/
