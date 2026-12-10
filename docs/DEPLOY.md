@@ -263,7 +263,30 @@ Repository secrets (Settings → Secrets and variables → Actions):
 | `GCP_VM_SSH_KEY` | Private key that can SSH to the VM |
 | `GCP_APP_PATH` | `/var/www/sahulat-cms` |
 
-The workflow does not receive the OpenID secret or the admin password. Those stay in `/etc/sahulat-cms.env` and in the Orchard database.
+The workflow does not receive the OpenID secret, the cache webhook secret, or the admin password. Those stay in `/etc/sahulat-cms.env`. The webhook secret is not written to the database.
+
+## 11. Website cache webhook
+
+Publishing, unpublishing, or removing a content item tells the website to drop its cached pages and menus. Menu items are content items, so editing `main-menu` (and the page menus) is included. Draft saves are not. The call is one `POST` to the configured URL with header `X-Cms-Webhook-Secret`. It runs after the save, on a background queue, with a one-second quiet period so an import of many items triggers one call, and a three-second timeout. A failed call is a warning in the log and does not roll back the content. The secret is not logged.
+
+The call is skipped when `Sahulat:CacheWebhook:Url` or `Sahulat:CacheWebhook:Secret` is empty.
+
+Set both in `/etc/sahulat-cms.env` (root:root, mode 600). Do not commit them. `deploy/sahulat-cms.env.example` lists the keys with empty values.
+
+```text
+Sahulat__CacheWebhook__Url=http://127.0.0.1:5003/cms-hooks/cache-purge
+Sahulat__CacheWebhook__Secret=<the value the website expects>
+```
+
+`Sahulat__CacheWebhook__Url` maps to `Sahulat:CacheWebhook:Url`. `Sahulat__CacheWebhook__Secret` maps to `Sahulat:CacheWebhook:Secret`. The path is part of the URL, so a small change on the website does not need a CMS rebuild.
+
+Then restart the CMS so the process reads the file:
+
+```bash
+sudo systemctl restart sahulat-cms
+```
+
+The website listens on `127.0.0.1:5003` and answers `204` when the header matches. Until that endpoint is deployed, leave the two variables empty.
 
 ## Queries exercised locally
 
