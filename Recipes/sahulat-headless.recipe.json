@@ -1,0 +1,390 @@
+{
+  "name": "Sahulat Headless",
+  "displayName": "Sahulat Ghar Tak headless",
+  "description": "Headless CMS for the Sahulat Ghar Tak website: Page content (path, shortDescription, htmlBody, seoMeta), main-menu and page menus, GraphQL, and the sahulat-mvc-headless client credentials application. The client secret is not stored in this file.",
+  "author": "Coditium Solutions",
+  "website": "https://sahulatghartak.com",
+  "version": "1.0.0",
+  "issetuprecipe": true,
+  "categories": [ "default" ],
+  "tags": [ "sahulat", "headless" ],
+  "steps": [
+    {
+      "name": "feature",
+      "enable": [
+        "OrchardCore.HomeRoute",
+        "OrchardCore.Admin",
+        "OrchardCore.Diagnostics",
+        "OrchardCore.Features",
+        "OrchardCore.Navigation",
+        "OrchardCore.Recipes",
+        "OrchardCore.Resources",
+        "OrchardCore.Roles",
+        "OrchardCore.Security",
+        "OrchardCore.Settings",
+        "OrchardCore.Themes",
+        "OrchardCore.Users",
+        "OrchardCore.Liquid",
+        "OrchardCore.Shortcodes",
+        "OrchardCore.Alias",
+        "OrchardCore.Autoroute",
+        "OrchardCore.Html",
+        "OrchardCore.Title",
+        "OrchardCore.ContentFields",
+        "OrchardCore.Contents",
+        "OrchardCore.ContentTypes",
+        "OrchardCore.Media",
+        "OrchardCore.Menu",
+        "OrchardCore.Seo",
+        "OrchardCore.Apis.GraphQL",
+        "OrchardCore.OpenId",
+        "OrchardCore.OpenId.Management",
+        "OrchardCore.OpenId.Server",
+        "OrchardCore.OpenId.Validation",
+        "TheAdmin"
+      ]
+    },
+    {
+      "name": "Roles",
+      "Roles": [
+        {
+          "Name": "HeadlessClient",
+          "Description": "Machine role for the Sahulat MVC site. Grants read access to published content over GraphQL. The site does not send an OpenID scope.",
+          "Permissions": [
+            "ExecuteGraphQL",
+            "ViewContent",
+            "ViewOwnContent"
+          ],
+          "PermissionBehavior": "Replace"
+        }
+      ]
+    },
+    {
+      "name": "settings",
+      "HomeRoute": {
+        "Action": "Index",
+        "Controller": "Admin",
+        "Area": "OrchardCore.Admin"
+      }
+    },
+    {
+      "name": "themes",
+      "admin": "TheAdmin",
+      "site": ""
+    },
+    {
+      "name": "OpenIdServerSettings",
+      "AccessTokenFormat": "DataProtection",
+      "EnableTokenEndpoint": true,
+      "AllowClientCredentialsFlow": true,
+      "DisableAccessTokenEncryption": false,
+      "UseReferenceAccessTokens": false
+    },
+    {
+      "name": "OpenIdValidationSettings",
+      "Tenant": "Default"
+    },
+    {
+      "name": "ContentDefinition",
+      "ContentTypes": [
+        {
+          "Name": "Page",
+          "DisplayName": "Page",
+          "Settings": {
+            "ContentTypeSettings": {
+              "Creatable": true,
+              "Listable": true,
+              "Draftable": true,
+              "Versionable": true,
+              "Securable": false
+            }
+          },
+          "ContentTypePartDefinitionRecords": [
+            {
+              "PartName": "TitlePart",
+              "Name": "TitlePart",
+              "Settings": {
+                "ContentTypePartSettings": {
+                  "Position": "0"
+                }
+              }
+            },
+            {
+              "PartName": "AutoroutePart",
+              "Name": "AutoroutePart",
+              "Settings": {
+                "ContentTypePartSettings": {
+                  "Position": "1"
+                },
+                "AutoroutePartSettings": {
+                  "AllowCustomPath": true,
+                  "AllowUpdatePath": true,
+                  "ShowHomepageOption": false,
+                  "Pattern": "{{ ContentItem | display_text | slugify }}"
+                },
+                "GraphQLContentTypePartSettings": {
+                  "Collapse": true
+                }
+              }
+            },
+            {
+              "PartName": "HtmlBodyPart",
+              "Name": "HtmlBodyPart",
+              "Settings": {
+                "ContentTypePartSettings": {
+                  "Position": "2",
+                  "Editor": "Wysiwyg"
+                },
+                "HtmlBodyPartSettings": {
+                  "SanitizeHtml": true,
+                  "RenderLiquid": false
+                }
+              }
+            },
+            {
+              "PartName": "Page",
+              "Name": "Page",
+              "Settings": {
+                "ContentTypePartSettings": {
+                  "Position": "3"
+                }
+              }
+            },
+            {
+              "PartName": "SeoMetaPart",
+              "Name": "SeoMetaPart",
+              "Settings": {
+                "ContentTypePartSettings": {
+                  "Position": "4"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "ContentParts": [
+        {
+          "Name": "Page",
+          "Settings": {
+            "ContentPartSettings": {
+              "Attachable": false,
+              "Description": "Fields queried by the Sahulat website at the root of the page GraphQL type."
+            }
+          },
+          "ContentPartFieldDefinitionRecords": [
+            {
+              "FieldName": "TextField",
+              "Name": "ShortDescription",
+              "Settings": {
+                "ContentPartFieldSettings": {
+                  "DisplayName": "Short description",
+                  "Position": "0"
+                },
+                "TextFieldSettings": {
+                  "Hint": "Lead text under the page title. Exposed as shortDescription."
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "content",
+      "data": [
+        {
+          "ContentItemId": "[js:uuid()]",
+          "ContentItemVersionId": "[js:uuid()]",
+          "ContentType": "Page",
+          "DisplayText": "About",
+          "Latest": true,
+          "Published": true,
+          "Owner": "[js: parameters('AdminUserId')]",
+          "Author": "[js: parameters('AdminUsername')]",
+          "TitlePart": {
+            "Title": "About"
+          },
+          "AutoroutePart": {
+            "Path": "about"
+          },
+          "Page": {
+            "ShortDescription": {
+              "Text": "Sahulat Ghar Tak brings home services to your door."
+            }
+          },
+          "HtmlBodyPart": {
+            "Html": "<h2 id=\"story\">Our story</h2><p>This is placeholder About content from the CMS. Replace it in the admin.</p><p>Images uploaded in the media library are served from /media/&hellip; and the public website proxies that path.</p><h2 id=\"contact\">Contact</h2><p>Email the Sahulat Ghar Tak team from the website.</p>"
+          },
+          "SeoMetaPart": {
+            "Render": true,
+            "PageTitle": "About Sahulat Ghar Tak",
+            "MetaDescription": "About Sahulat Ghar Tak, the home services platform."
+          }
+        },
+        {
+          "ContentItemId": "[js:uuid()]",
+          "ContentItemVersionId": "[js:uuid()]",
+          "ContentType": "Page",
+          "DisplayText": "Privacy Policy",
+          "Latest": true,
+          "Published": true,
+          "Owner": "[js: parameters('AdminUserId')]",
+          "Author": "[js: parameters('AdminUsername')]",
+          "TitlePart": {
+            "Title": "Privacy Policy"
+          },
+          "AutoroutePart": {
+            "Path": "privacy-policy"
+          },
+          "Page": {
+            "ShortDescription": {
+              "Text": "How Sahulat Ghar Tak handles personal information."
+            }
+          },
+          "HtmlBodyPart": {
+            "Html": "<h2 id=\"data-we-collect\">Data we collect</h2><p>This is placeholder privacy content from the CMS. Replace it with the real policy before launch.</p><h2 id=\"contact\">Privacy contact</h2><p>Questions about this policy can be sent through the website.</p>"
+          },
+          "SeoMetaPart": {
+            "Render": true,
+            "PageTitle": "Privacy Policy",
+            "MetaDescription": "Sahulat Ghar Tak privacy policy."
+          }
+        },
+        {
+          "ContentItemId": "[js:uuid()]",
+          "ContentItemVersionId": "[js:uuid()]",
+          "ContentType": "Menu",
+          "DisplayText": "Main Menu",
+          "Latest": true,
+          "Published": true,
+          "Owner": "[js: parameters('AdminUserId')]",
+          "Author": "[js: parameters('AdminUsername')]",
+          "TitlePart": {
+            "Title": "Main Menu"
+          },
+          "AliasPart": {
+            "Alias": "main-menu"
+          },
+          "MenuPart": {},
+          "MenuItemsListPart": {
+            "MenuItems": [
+              {
+                "ContentType": "LinkMenuItem",
+                "ContentItemId": "[js:uuid()]",
+                "DisplayText": "Home",
+                "LinkMenuItemPart": {
+                  "Url": "/"
+                }
+              },
+              {
+                "ContentType": "LinkMenuItem",
+                "ContentItemId": "[js:uuid()]",
+                "DisplayText": "About",
+                "LinkMenuItemPart": {
+                  "Url": "/about"
+                }
+              },
+              {
+                "ContentType": "LinkMenuItem",
+                "ContentItemId": "[js:uuid()]",
+                "DisplayText": "Privacy Policy",
+                "LinkMenuItemPart": {
+                  "Url": "/privacy-policy"
+                }
+              },
+              {
+                "ContentType": "LinkMenuItem",
+                "ContentItemId": "[js:uuid()]",
+                "DisplayText": "Download App",
+                "LinkMenuItemPart": {
+                  "Url": "/Home/DownloadApp"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "ContentItemId": "[js:uuid()]",
+          "ContentItemVersionId": "[js:uuid()]",
+          "ContentType": "Menu",
+          "DisplayText": "About menu",
+          "Latest": true,
+          "Published": true,
+          "Owner": "[js: parameters('AdminUserId')]",
+          "Author": "[js: parameters('AdminUsername')]",
+          "TitlePart": {
+            "Title": "About menu"
+          },
+          "AliasPart": {
+            "Alias": "about-menu"
+          },
+          "MenuPart": {},
+          "MenuItemsListPart": {
+            "MenuItems": [
+              {
+                "ContentType": "LinkMenuItem",
+                "ContentItemId": "[js:uuid()]",
+                "DisplayText": "Our story",
+                "LinkMenuItemPart": {
+                  "Url": "/about#story"
+                }
+              },
+              {
+                "ContentType": "LinkMenuItem",
+                "ContentItemId": "[js:uuid()]",
+                "DisplayText": "Contact",
+                "LinkMenuItemPart": {
+                  "Url": "/about#contact"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "ContentItemId": "[js:uuid()]",
+          "ContentItemVersionId": "[js:uuid()]",
+          "ContentType": "Menu",
+          "DisplayText": "Privacy menu",
+          "Latest": true,
+          "Published": true,
+          "Owner": "[js: parameters('AdminUserId')]",
+          "Author": "[js: parameters('AdminUsername')]",
+          "TitlePart": {
+            "Title": "Privacy menu"
+          },
+          "AliasPart": {
+            "Alias": "privacy-policy-menu"
+          },
+          "MenuPart": {},
+          "MenuItemsListPart": {
+            "MenuItems": [
+              {
+                "ContentType": "LinkMenuItem",
+                "ContentItemId": "[js:uuid()]",
+                "DisplayText": "Data we collect",
+                "LinkMenuItemPart": {
+                  "Url": "/privacy-policy#data-we-collect"
+                }
+              },
+              {
+                "ContentType": "LinkMenuItem",
+                "ContentItemId": "[js:uuid()]",
+                "DisplayText": "Privacy contact",
+                "LinkMenuItemPart": {
+                  "Url": "/privacy-policy#contact"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "SahulatOpenIdClient",
+      "ClientId": "sahulat-mvc-headless",
+      "DisplayName": "Sahulat MVC headless client",
+      "Role": "HeadlessClient",
+      "ClientSecret": "[js: parameters('OpenIdClientSecret')]"
+    }
+  ]
+}

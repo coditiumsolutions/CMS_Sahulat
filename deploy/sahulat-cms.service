@@ -1,0 +1,19 @@
+[Unit]
+Description=Sahulat Ghar Tak CMS (Orchard Core, cms.sahulatghartak.com)
+After=network.target
+
+[Service]
+WorkingDirectory=/var/www/sahulat-cms
+ExecStart=/usr/bin/dotnet /var/www/sahulat-cms/SahulatGharTakCMS.dll
+Restart=always
+RestartSec=10
+KillSignal=SIGINT
+SyslogIdentifier=sahulat-cms
+User=coditiumsolutions
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=ASPNETCORE_URLS=http://127.0.0.1:5081
+Environment=DOTNET_PRINT_TELEMETRY_MESSAGE=false
+EnvironmentFile=-/etc/sahulat-cms.env
+
+[Install]
+WantedBy=multi-user.target

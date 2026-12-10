@@ -1,0 +1,57 @@
+name: Deploy Sahulat CMS to GCP
+
+# Manual only. This repository is not auto-deployed, and a push must not restart the CMS.
+on:
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    - name: Setup .NET SDK
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '10.0.x'
+
+    - name: Restore Dependencies
+      run: dotnet restore SahulatGharTakCMS.csproj
+
+    - name: Publish (framework-dependent)
+      run: dotnet publish SahulatGharTakCMS.csproj -c Release -o ./publish --no-self-contained
+
+    - name: Stop systemctl Service
+      uses: appleboy/ssh-action@v1.0.3
+      with:
+        host: ${{ secrets.GCP_VM_HOST }}
+        username: ${{ secrets.GCP_VM_USER }}
+        key: ${{ secrets.GCP_VM_SSH_KEY }}
+        script: |
+          sudo systemctl stop sahulat-cms
+
+    - name: Sync files to GCP VM
+      run: |
+        echo "${{ secrets.GCP_VM_SSH_KEY }}" > deploy_key
+        chmod 600 deploy_key
+        # App_Data holds the SQLite database, media, keys, and logs.
+        # appsettings.Production.json is created on the server.
+        # --exclude keeps --delete from removing them. Do not add --delete-excluded.
+        rsync -avz --delete \
+          --exclude='App_Data/' \
+          --exclude='appsettings.Production.json' \
+          --exclude='*.log' \
+          -e "ssh -i deploy_key -o StrictHostKeyChecking=no" \
+          ./publish/ ${{ secrets.GCP_VM_USER }}@${{ secrets.GCP_VM_HOST }}:${{ secrets.GCP_APP_PATH }}
+        rm deploy_key
+
+    - name: Start systemctl Service
+      uses: appleboy/ssh-action@v1.0.3
+      with:
+        host: ${{ secrets.GCP_VM_HOST }}
+        username: ${{ secrets.GCP_VM_USER }}
+        key: ${{ secrets.GCP_VM_SSH_KEY }}
+        script: |
+          sudo systemctl start sahulat-cms
