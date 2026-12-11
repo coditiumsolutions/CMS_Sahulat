@@ -1,3 +1,4 @@
+using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Handlers;
 
 namespace SahulatGharTakCMS.CacheWebhook;
@@ -25,52 +26,56 @@ public sealed class CmsCacheWebhookContentHandler : ContentHandlerBase
 
     public override Task PublishedAsync(PublishContentContext context)
     {
-        Schedule();
+        Schedule(CmsCacheWebhookDispatcher.PublishedEvent, context.ContentItem);
         return Task.CompletedTask;
     }
 
     public override Task UnpublishedAsync(PublishContentContext context)
     {
-        Schedule();
+        Schedule(CmsCacheWebhookDispatcher.UnpublishedEvent, context.ContentItem);
         return Task.CompletedTask;
     }
 
     public override Task RemovedAsync(RemoveContentContext context)
     {
-        Schedule();
+        Schedule(CmsCacheWebhookDispatcher.RemovedEvent, context.ContentItem);
         return Task.CompletedTask;
     }
 
-    private void Schedule()
+    private void Schedule(string eventName, ContentItem? contentItem)
     {
         if (!_dispatcher.IsEnabled)
         {
             return;
         }
 
+        var contentType = contentItem?.ContentType;
+        var contentItemId = contentItem?.ContentItemId;
         try
         {
             var httpContext = _httpContextAccessor.HttpContext;
             if (httpContext is null)
             {
-                _dispatcher.NotifyContentChanged();
+                _dispatcher.NotifyContentChanged(eventName, contentType, contentItemId);
                 return;
             }
 
             // The shell scope commits the content session after the pipeline returns,
             // and OnCompleted runs after that. The purge then waits out the debounce window.
+            // Several items in one request each queue a notice; the dispatcher keeps the last one.
             httpContext.Response.OnCompleted(static state =>
             {
-                ((CmsCacheWebhookDispatcher)state!).NotifyContentChanged();
+                var scheduled = (ScheduledNotice)state!;
+                scheduled.Dispatcher.NotifyContentChanged(scheduled.EventName, scheduled.ContentType, scheduled.ContentItemId);
                 return Task.CompletedTask;
-            }, _dispatcher);
+            }, new ScheduledNotice(_dispatcher, eventName, contentType, contentItemId));
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Could not schedule the CMS cache webhook after the request. Queuing it immediately.");
             try
             {
-                _dispatcher.NotifyContentChanged();
+                _dispatcher.NotifyContentChanged(eventName, contentType, contentItemId);
             }
             catch (Exception notifyEx)
             {
@@ -78,4 +83,10 @@ public sealed class CmsCacheWebhookContentHandler : ContentHandlerBase
             }
         }
     }
+
+    private sealed record ScheduledNotice(
+        CmsCacheWebhookDispatcher Dispatcher,
+        string EventName,
+        string? ContentType,
+        string? ContentItemId);
 }

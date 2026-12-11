@@ -1,3 +1,6 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+
 namespace SahulatGharTakCMS.CacheWebhook;
 
 /// <summary>
@@ -9,6 +12,9 @@ public sealed class CmsCacheWebhookDispatcher : BackgroundService
 {
     public const string HttpClientName = "Sahulat.CacheWebhook";
     public const string SecretHeaderName = "X-Cms-Webhook-Secret";
+    public const string PublishedEvent = "published";
+    public const string UnpublishedEvent = "unpublished";
+    public const string RemovedEvent = "removed";
     public const string UrlConfigurationKey = "Sahulat:CacheWebhook:Url";
     public const string SecretConfigurationKey = "Sahulat:CacheWebhook:Secret";
     public const string UrlEnvironmentVariable = "Sahulat__CacheWebhook__Url";
@@ -19,9 +25,19 @@ public sealed class CmsCacheWebhookDispatcher : BackgroundService
 
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger<CmsCacheWebhookDispatcher> _logger;
+    private static readonly JsonSerializerOptions NoticeJson = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };
+
     private readonly SemaphoreSlim _signal = new(0);
+    private readonly object _pendingGate = new();
     private readonly string? _url;
     private readonly string? _secret;
+    private string? _pendingContentType;
+    private string? _pendingContentItemId;
+    private string? _pendingEvent;
+    private int _pendingCount;
 
     public CmsCacheWebhookDispatcher(
         IHttpClientFactory httpClientFactory,
@@ -44,13 +60,22 @@ public sealed class CmsCacheWebhookDispatcher : BackgroundService
     public bool IsEnabled { get; }
 
     /// <summary>
-    /// Queue a purge. Safe to call many times; the background loop collapses them into one POST.
+    /// Queue a purge. Safe to call many times; the background loop collapses them into one POST
+    /// that describes the most recent change.
     /// </summary>
-    public void NotifyContentChanged()
+    public void NotifyContentChanged(string eventName, string? contentType, string? contentItemId)
     {
         if (!IsEnabled)
         {
             return;
+        }
+
+        lock (_pendingGate)
+        {
+            _pendingEvent = eventName;
+            _pendingContentType = contentType;
+            _pendingContentItemId = contentItemId;
+            _pendingCount++;
         }
 
         try
@@ -149,13 +174,24 @@ public sealed class CmsCacheWebhookDispatcher : BackgroundService
                 return;
             }
 
+            var notice = TakePending();
+            if (notice is null)
+            {
+                return;
+            }
+
+            request.Content = JsonContent.Create(notice, options: NoticeJson);
             using var response = await client.SendAsync(request, stoppingToken).ConfigureAwait(false);
             if (response.IsSuccessStatusCode)
             {
                 _logger.LogInformation(
-                    "CMS cache webhook notified {Target} ({StatusCode}).",
+                    "CMS cache webhook notified {Target} ({StatusCode}) for {Event} {ContentType} {ContentItemId} ({Count} changes).",
                     target,
-                    (int)response.StatusCode);
+                    (int)response.StatusCode,
+                    ForLog(notice.Event),
+                    ForLog(notice.ContentType),
+                    ForLog(notice.ContentItemId),
+                    notice.Count);
                 return;
             }
 
@@ -172,6 +208,37 @@ public sealed class CmsCacheWebhookDispatcher : BackgroundService
         {
             _logger.LogWarning(ex, "CMS cache webhook call to {Target} failed.", target);
         }
+    }
+
+    private PurgeNotice? TakePending()
+    {
+        lock (_pendingGate)
+        {
+            if (_pendingCount == 0 || string.IsNullOrEmpty(_pendingEvent))
+            {
+                return null;
+            }
+
+            var notice = new PurgeNotice(_pendingContentType, _pendingContentItemId, _pendingEvent, _pendingCount);
+            _pendingEvent = null;
+            _pendingContentType = null;
+            _pendingContentItemId = null;
+            _pendingCount = 0;
+            return notice;
+        }
+    }
+
+    /// <summary>
+    /// A field that is the webhook secret itself must not reach the log.
+    /// </summary>
+    private string? ForLog(string? value)
+    {
+        if (string.IsNullOrEmpty(value) || string.Equals(value, _secret, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        return value;
     }
 
     private string TargetForLog()
@@ -207,4 +274,10 @@ public sealed class CmsCacheWebhookDispatcher : BackgroundService
         var trimmed = value.Trim();
         return trimmed.Length == 0 ? null : trimmed;
     }
+
+    /// <summary>
+    /// Matches <c>CmsCachePurgeNotice</c> on the website. <c>count</c> is extra;
+    /// System.Text.Json there ignores properties that are not on the model.
+    /// </summary>
+    private sealed record PurgeNotice(string? ContentType, string? ContentItemId, string Event, int Count);
 }

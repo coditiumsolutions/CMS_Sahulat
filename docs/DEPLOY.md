@@ -267,7 +267,7 @@ The workflow does not receive the OpenID secret, the cache webhook secret, or th
 
 ## 11. Website cache webhook
 
-Publishing, unpublishing, or removing a content item tells the website to drop its cached pages and menus. Menu items are content items, so editing `main-menu` (and the page menus) is included. Draft saves are not. The call is one `POST` to the configured URL with header `X-Cms-Webhook-Secret`. It runs after the save, on a background queue, with a one-second quiet period so an import of many items triggers one call, and a three-second timeout. A failed call is a warning in the log and does not roll back the content. The secret is not logged.
+Publishing, unpublishing, or removing a content item tells the website to drop its cached pages and menus. Menu items are content items, so editing `main-menu` (and the page menus) is included. Draft saves are not. The call is one `POST` to the configured URL with header `X-Cms-Webhook-Secret` and `Content-Type: application/json`. The body is `{ "contentType", "contentItemId", "event", "count" }`. `event` is `published`, `unpublished`, or `removed`. A one-second quiet period collapses a burst into that one call, and the body describes the most recent item (`count` is how many changes were folded in; the website ignores it). The timeout is three seconds. A failed call is a warning in the log and does not roll back the content. The secret is not logged.
 
 The call is skipped when `Sahulat:CacheWebhook:Url` or `Sahulat:CacheWebhook:Secret` is empty.
 
