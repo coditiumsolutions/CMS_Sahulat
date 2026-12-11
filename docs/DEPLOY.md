@@ -274,7 +274,7 @@ The call is skipped when `Sahulat:CacheWebhook:Url` or `Sahulat:CacheWebhook:Sec
 Set both in `/etc/sahulat-cms.env` (root:root, mode 600). Do not commit them. `deploy/sahulat-cms.env.example` lists the keys with empty values.
 
 ```text
-Sahulat__CacheWebhook__Url=http://127.0.0.1:5003/cms-hooks/cache-purge
+Sahulat__CacheWebhook__Url=https://www.sahulatghartak.com/cms-hooks/cache-purge
 Sahulat__CacheWebhook__Secret=<the value the website expects>
 ```
 
@@ -286,7 +286,7 @@ Then restart the CMS so the process reads the file:
 sudo systemctl restart sahulat-cms
 ```
 
-The website listens on `127.0.0.1:5003` and answers `204` when the header matches. Until that endpoint is deployed, leave the two variables empty.
+Use the public website URL. The website listens on `127.0.0.1:5003`, but its `AllowedHosts` setting answers `400` to a request whose `Host` header is `127.0.0.1`, and the CMS does not override `Host`. Through nginx it answers `204` when the header matches and `401` when it does not.
 
 ## Queries exercised locally
 
